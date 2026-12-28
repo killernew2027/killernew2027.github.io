@@ -72,6 +72,8 @@ label{display:block;font-weight:700;margin-bottom:6px}
 .bar button svg{width:24px;height:24px}
 .dot{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:10px;background:var(--foil);color:var(--ink);font:700 13px/20px var(--body);text-align:center}
 .rush{background:var(--foil);color:var(--ink);border-radius:12px;font-weight:700;text-align:center;padding:9px;margin-bottom:12px;white-space:nowrap}
+.demo{display:flex;align-items:center;justify-content:space-between;background:var(--mousse);color:var(--ink);border-radius:12px;padding:0 6px 0 14px;margin-bottom:12px;font-weight:700;font-size:16px;white-space:nowrap}
+.demo button{min-height:44px;padding:0 10px;border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-weight:700}
 /* l'étiquette */
 .card{flex:1;min-height:330px;max-height:470px;width:100%;border:0;border-radius:24px;background:var(--label);color:var(--ink);position:relative;padding:26px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 .card:before{content:"";position:absolute;inset:9px;border:2px solid var(--brown);border-radius:17px;pointer-events:none;opacity:.55}
@@ -2461,7 +2463,9 @@ const EMO=['🦞','🥂','🧀','🦆','🐌','🦪','🎩','🪩','🍤','🥖'
 const CORK='<svg class="cork" viewBox="0 0 120 130" aria-hidden="true"><path d="M22 44C14 0 106 0 98 44c-1 9-10 12-13 17v50c0 12-50 12-50 0V61c-3-5-12-8-13-17z" fill="#d9a562"/><path d="M22 44C14 0 106 0 98 44c-10 9-66 9-76 0z" fill="#ff4a2e"/><path d="M35 66c12 6 38 6 50 0v12c-12 6-38 6-50 0z" fill="#6b5a35"/><path d="M45 94h7M66 90h9M55 106h8M70 103h5" stroke="#8a6128" stroke-width="4" stroke-linecap="round"/><path d="M42 15c-7 5-10 12-9 20" stroke="#ffb3a4" stroke-width="5" stroke-linecap="round" fill="none"/></svg>'
 const GEAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>'
 
-const store={get(){try{return JSON.parse(localStorage.getItem('killer-reveillon'))}catch{return mem}},set(v){mem=v;try{v?localStorage.setItem('killer-reveillon',JSON.stringify(v)):localStorage.removeItem('killer-reveillon')}catch{}}}
+/* …/#essai : partie d'essai avec de faux joueurs, rangée à part pour ne jamais toucher à la vraie partie. */
+const DEMO=/^#essai$/i.test(location.hash), KEY=DEMO?'killer-essai':'killer-reveillon'
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch{return mem}},set(v){mem=v;try{v?localStorage.setItem(KEY,JSON.stringify(v)):localStorage.removeItem(KEY)}catch{}}}
 let mem=null, sess=null, S=null, tab='contrat', skew=0, holding=false, dirty=false, busy=false, tv=null, timer, offline=false, seenRush=false
 
 async function rpc(fn,args={}){
@@ -2490,7 +2494,7 @@ async function sync(force){
     const s=tv?await rpc('tv',{p_code:tv,p_v:v}):sess?await rpc('state',{p_token:sess.token,p_v:v}):null
     if(s){skew=Date.parse(s.now)-Date.now();if(offline){offline=false;toast('De retour en ligne')}if(s.players)take(s)}
   }catch(e){
-    if(e.message==='SESSION'){leave();toast('Cet accès n\'est plus valable. Demande un lien à l\'animateur.',5000);return}
+    if(e.message==='SESSION'){leave();if(!DEMO)toast('Cet accès n\'est plus valable. Demande un lien à l\'animateur.',5000);return}
     if(e.net&&!offline){offline=true;toast('Réseau perdu, je réessaie…')}
     if(tv&&!S&&!e.net){app.innerHTML='<h2>'+esc(e.message)+'</h2>';return}
   }
@@ -2551,7 +2555,11 @@ const rules=()=>sheet(`<h2>Comment on joue</h2><ul class="rules">
 <button class="btn paper" data-a="close">Compris</button>`)
 
 /* ── Écrans ── */
-function home(){app.className='';over.innerHTML='';app.innerHTML=`<div class="home"><div><h1>Killer</h1><div class="sub">Panique au Réveillon</div></div>${CORK}
+function demoHome(){app.className='';over.innerHTML='';app.innerHTML=`<div class="home"><div><h1>Killer</h1><div class="sub">Partie d'essai</div></div>${CORK}
+<p>Cinq faux invités jouent avec toi : ils confirment tes kills, contestent parfois, et essaient de t'avoir. Rien ne touche à la vraie partie.</p>
+<div class="stack"><button class="btn" data-a="demo">Commencer l'essai</button><button class="link" data-a="rules">Comment on joue</button></div></div>`}
+const strip=()=>DEMO?'<div class="demo">Partie d\'essai<button data-a="enddemo">Quitter</button></div>':''
+function home(){if(DEMO)return demoHome();app.className='';over.innerHTML='';app.innerHTML=`<div class="home"><div><h1>Killer</h1><div class="sub">Panique au Réveillon</div></div>${CORK}
 <p>Quelqu'un a glissé une mission idiote dans la poche de chaque invité. Piège ta cible, et méfie-toi de tout le monde.</p>
 <div class="stack"><button class="btn" data-a="join">Rejoindre la partie</button><button class="btn ghost" data-a="create">Créer une partie</button><button class="link" data-a="rules">Comment on joue</button></div></div>`}
 let emo=EMO[0]
@@ -2571,7 +2579,7 @@ function form(creating,code=''){
 function lobby(){
   app.className='';const u=link(S.game.code),n=S.players.length,h=S.me.host
   const keep=$('#end')?.value
-  app.innerHTML=`<div class="stack" style="gap:16px;flex:1"><h1>${n>1?n+' à table':'On attend du monde'}</h1>
+  app.innerHTML=strip()+`<div class="stack" style="gap:16px;flex:1"><h1>${n>1?n+' à table':'On attend du monde'}</h1>
   <div class="codebox">${u?qr(u):''}<div style="flex:1"><span>Code de la partie</span><b>${esc(S.game.code)}</b>${u?'<button class="btn small" data-a="invite">Inviter</button>':''}</div></div>
     <div class="guests${n>9?' many':''}">${S.players.map(p=>h&&!p.host?`<button class="guest" style="border:0" data-a="player" data-v="${p.id}"><i>${esc(p.emoji)}</i>${esc(p.name)}</button>`:`<div class="guest"><i>${esc(p.emoji)}</i>${esc(p.name)}</div>`).join('')}</div>
   <div style="flex:1"></div>
@@ -2610,9 +2618,9 @@ function draw(){
   if(!S.game.started_at){over.innerHTML='';return lobby()}
   const end=over_(), y=scrollY
   app.className='tabs'
-  app.innerHTML=bar()+(rush()?'<div class="rush">Dernière ligne droite : points doublés</div>':'')+
+  app.innerHTML=strip()+bar()+(rush()?'<div class="rush">Dernière ligne droite : points doublés</div>':'')+
    (tab==='contrat'?(end?results():contract()):tab==='rang'?`<ol class="list">${S.players.map(rankRow).join('')}</ol>`:`<ul class="list" style="gap:0">${S.feed.map(ev).join('')}</ul>`)+
-   (end&&tab==='contrat'?'<button class="link" data-a="quit">Quitter cette partie</button>':'')+
+   (end&&!DEMO&&tab==='contrat'?'<button class="link" data-a="quit">Quitter cette partie</button>':'')+
    `<nav><div>${[['contrat',end?'Podium':'Contrat'],['rang','Classement'],['journal','Journal']].map(([k,l])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${l}</button>`).join('')}</div></nav>`
   scrollTo(0,y); bindCard()
   const c=S.claims[0]
@@ -2664,6 +2672,8 @@ const A={
   player(b){const p=P(b.dataset.v);sheet(`<h2>${esc(p.name)}</h2><button class="btn paper" data-a="relink" data-v="${p.id}">Redonner l'accès</button><p class="soft">Téléphone changé ou page perdue : crée un nouveau lien. L'ancien accès s'arrête.</p><button class="btn ghost" data-a="remove" data-v="${p.id}">Retirer de la partie</button><button class="link" data-a="close">Fermer</button>`)},
   relink(b){const p=P(b.dataset.v);host('relink',p.id,null,r=>{const u=link('r='+r.token);if(!u)return toast('Mets d\'abord l\'appli en ligne.');sheet(`<h2>Pour ${esc(p.name)}</h2><p>À scanner avec son téléphone. Ce lien ouvre son contrat secret, ne l'ouvre pas toi-même.</p><div style="background:var(--label);border-radius:18px;padding:14px;width:220px;align-self:center">${qr(u)}</div><button class="btn paper" data-a="sendlink">Envoyer le lien</button><button class="link" data-a="close">Fermer</button>`);A.sendlink=()=>share(u,'Ton accès au Killer :')})},
   remove(b){const p=P(b.dataset.v);ask(`Retirer ${esc(p.name)} ?`,'Son contrat est annulé, et ses tueurs reçoivent une nouvelle cible.','Retirer',()=>host('remove',p.id,null,closeSheet))},
+  demo(){act('demo',{},async r=>{sess=r;S=null;store.set(r);tab='contrat';await sync(true)})},
+  enddemo(){ask('Quitter l\'essai ?','La partie d\'essai est effacée. Tu pourras en refaire une.','Quitter l\'essai',()=>act('demo_end',{p_token:sess.token},leave))},
   quit(){ask('Quitter cette partie ?','Le podium ne sera plus visible sur ce téléphone.','Quitter',()=>{closeSheet();leave()})}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b)})
@@ -2677,10 +2687,14 @@ setInterval(()=>{if(!S?.game.started_at)return
   if(wasOver===false&&o){tab='contrat';closeSheet();draw();confetti();sync(true)}else if(wasRush===false&&r){draw();toast('Dernière ligne droite : points doublés !',4500);navigator.vibrate?.(300)}
   wasOver=!!o;wasRush=!!r},500)
 
+/* Les faux joueurs ne bougent que pendant que l'essai est à l'écran. */
+if(DEMO)setInterval(()=>{if(sess&&S?.game.started_at&&!over_()&&!busy&&!document.hidden)rpc('demo_step',{p_token:sess.token}).then(()=>sync()).catch(()=>{})},4000)
+
 /* ── Démarrage ── */
 function boot(){
   const h=decodeURIComponent(location.hash.slice(1)); sess=store.get()
   let m
+  if(DEMO)return sess?sync(true):home()
   if(m=h.match(/^tv=([a-z]{4})$/i)){tv=m[1];return sync(true)}
   if(m=h.match(/^r=([0-9a-f-]{36})$/i)){sess={token:m[1]};store.set(sess);history.replaceState(null,'',location.pathname+location.search);return sync(true)}
   if(m=h.match(/^([a-z]{4})$/i)){const c=m[1].toUpperCase();if(sess?.code!==c){sess=null;return form(false,c)}}
