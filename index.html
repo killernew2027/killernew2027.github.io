@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Killer · Panique au Réveillon</title>
-<meta name="description" content="Une cible, une mission idiote, et jusqu'à minuit pour ne pas se faire griller.">
+<meta name="description" content="Une cible, des missions idiotes, et jusqu'à minuit pour ne pas se faire griller.">
 <meta name="theme-color" content="#0c2a22">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -75,17 +75,26 @@ label{display:block;font-weight:700;margin-bottom:6px}
 .demo{display:flex;align-items:center;justify-content:space-between;background:var(--mousse);color:var(--ink);border-radius:12px;padding:0 6px 0 14px;margin-bottom:12px;font-weight:700;font-size:16px;white-space:nowrap}
 .demo button{min-height:44px;padding:0 10px;border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-weight:700}
 /* l'étiquette */
-.card{flex:1;min-height:330px;max-height:470px;width:100%;border:0;border-radius:24px;background:var(--label);color:var(--ink);position:relative;padding:26px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+.card{flex:1 0 auto;min-height:330px;width:100%;border:0;border-radius:24px;background:var(--label);color:var(--ink);position:relative;padding:26px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 .card:before{content:"";position:absolute;inset:9px;border:2px solid var(--brown);border-radius:17px;pointer-events:none;opacity:.55}
 .card:after{content:"";position:absolute;left:9px;right:9px;bottom:44px;height:2px;background:var(--brown);opacity:.55}
 .card .foot{position:absolute;bottom:17px;left:0;right:0;font-size:15px;color:var(--brown);white-space:nowrap}
 .card .cork{width:118px;transition:transform .25s}
 .card .ask{font:400 27px/1.1 var(--disp)}
-.card .who{font:400 clamp(38px,12vw,52px)/1 var(--disp);color:#c42a12;overflow-wrap:anywhere}
-.card .emo{font-size:54px;line-height:1}
+.card .who{font:400 clamp(36px,11vw,46px)/1 var(--disp);color:#c42a12;overflow-wrap:anywhere}
+.card .emo{font-size:42px;line-height:1}
+.opts{list-style:none;padding:0;align-self:stretch;margin:2px 0 26px}
+.opts li{display:flex;align-items:center;gap:12px;padding:10px 0;text-align:left;font-weight:700;font-size:18px;line-height:1.25}
+.opts li+li{border-top:1px solid #cdbf97}
+.opts b,.did b{flex:none;width:44px;text-align:center;font:400 27px/1 var(--disp)}
+.opts b{color:#c42a12}
+.did{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;border:0;border-radius:14px;background:var(--glass);padding:10px 12px;text-align:left;font-weight:700;line-height:1.25}
+.did b{color:var(--mousse)}
 .card .what{font-size:22px;line-height:1.3;font-weight:700;text-wrap:balance;margin-bottom:26px}
 .card .shown{display:none}
 .card.on .hid{display:none}.card.on .shown{display:contents}
+/* petits écrans : pendant l'appui, le contrat passe en plein écran pour que les trois missions tiennent */
+@media(max-height:720px){.card.on{position:fixed;inset:8px;width:auto;min-height:0;max-width:464px;margin:0 auto;z-index:40;padding:20px 20px}.card.on .emo{display:none}.card.on .who{font-size:34px}.card.on .opts li{font-size:17px}}
 .acts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
 /* listes */
 .list{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -2508,7 +2517,7 @@ function take(s){
     const a=old.players.find(p=>p.id===s.me.id),b=P(s.me.id)
     if(a&&b.kills>a.kills){confetti();toast('Kill validé !',3500)}
     const last=old.feed[0]?.id||0
-    for(const e of s.feed)if(e.id>last&&e.kind==='busted'&&e.b===b.name){toast('Grillé ! Contrat perdu, en voici un autre.',4500);break}
+    for(const e of s.feed)if(e.id>last&&e.kind==='busted'&&e.b===b.name){toast('Grillé ! Contrat perdu, en voici un autre.',4500);break}else if(e.id>last&&e.kind==='auto'&&e.b===b.name){toast(e.a+' t\'a eu. Pas de réponse en 5 minutes, c\'est validé.',6000);break}
     if(s.claims.length>old.claims.length)navigator.vibrate?.([200,80,200])
     if(!old.game.started_at&&s.game.started_at){tab='contrat';closeSheet()}
   }
@@ -2545,11 +2554,11 @@ function closeSheet(){sheetEl.innerHTML=''}
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()})
 function ask(title,text,yes,fn){sheet(`<h2>${title}</h2><p>${text}</p><button class="btn" data-a="_yes">${yes}</button><button class="btn ghost" data-a="close">Annuler</button>`);A._yes=fn}
 const rules=()=>sheet(`<h2>Comment on joue</h2><ul class="rules">
-<li><b>Ton contrat.</b> Une cible, une mission, à garder secrets.</li>
-<li><b>Mission réussie ?</b> Annonce-le, ta cible confirme sur son téléphone. Tu gagnes 10, 20 ou 30 points.</li>
+<li><b>Ton contrat.</b> Une cible et trois missions, à garder secrètes. Réussis celle que tu veux.</li>
+<li><b>Mission réussie ?</b> Annonce laquelle, ta cible confirme sur son téléphone. Sans réponse en 5 minutes, c'est validé. Facile 10 points, moyenne 20, dure 30.</li>
 <li><b>Tué ?</b> Tu repars avec un nouveau contrat. Personne n'est éliminé, personne ne perd de points.</li>
 <li><b>Tu te sens visé ?</b> Accuse ton tueur. Juste : +10, et il perd son contrat. Faux : un essai en moins, sur trois.</li>
-<li><b>Mission impossible ?</b> Deux jokers pour changer de contrat.</li>
+<li><b>Rien de faisable ?</b> Deux jokers pour changer de cible et de missions.</li>
 <li><b>Dernière ligne droite.</b> Les missions valent double, 30 minutes avant la fin.</li>
 <li><b>On ne force personne.</b> Un non reste un non, et tout marche avec de l'eau.</li></ul>
 <button class="btn paper" data-a="close">Compris</button>`)
@@ -2560,7 +2569,7 @@ function demoHome(){app.className='';over.innerHTML='';app.innerHTML=`<div class
 <div class="stack"><button class="btn" data-a="demo">Commencer l'essai</button><button class="link" data-a="rules">Comment on joue</button></div></div>`}
 const strip=()=>DEMO?'<div class="demo">Partie d\'essai<button data-a="enddemo">Quitter</button></div>':''
 function home(){if(DEMO)return demoHome();app.className='';over.innerHTML='';app.innerHTML=`<div class="home"><div><h1>Killer</h1><div class="sub">Panique au Réveillon</div></div>${CORK}
-<p>Quelqu'un a glissé une mission idiote dans la poche de chaque invité. Piège ta cible, et méfie-toi de tout le monde.</p>
+<p>Quelqu'un a glissé des missions idiotes dans la poche de chaque invité. Piège ta cible, et méfie-toi de tout le monde.</p>
 <div class="stack"><button class="btn" data-a="join">Rejoindre la partie</button><button class="btn ghost" data-a="create">Créer une partie</button><button class="link" data-a="rules">Comment on joue</button></div></div>`}
 let emo=EMO[0]
 function form(creating,code=''){
@@ -2590,17 +2599,18 @@ function lobby(){
 const bar=()=>{const m=P(S.me.id),j=S.judge?.filter(x=>x.status==='disputed').length||0
   return `<div class="bar"><div class="t"><span class="lab">${over_()?'Partie terminée':'Temps restant'}</span><span data-cd>${cd()}</span></div><div class="pts"><span class="lab">${m.emoji} ${esc(m.name)}</span>${plural(m.score,'point')}</div>${S.me.host?`<button data-a="host" aria-label="Animateur">${GEAR}${j?`<span class="dot">${j}</span>`:''}</button>`:`<button data-a="rules" aria-label="Règles" style="font:700 22px var(--body)">?</button>`}</div>`}
 function cd(){let s=Math.max(0,Math.floor((Date.parse(S.game.ends_at)-now())/1000));const h=Math.floor(s/3600),m=Math.floor(s/60)%60;s%=60;const z=x=>String(x).padStart(2,'0');return h?`${h}:${z(m)}:${z(s)}`:`${z(m)}:${z(s)}`}
+const left=u=>{const s=Math.max(0,Math.ceil((Date.parse(u)-now())/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 const rankRow=(p,i)=>`<li class="rank${p.id===S.me?.id?' me':''}"><span class="n">${S.players.findIndex(q=>q.score===p.score&&q.kills===p.kills)+1}</span><span class="e">${esc(p.emoji)}</span><span class="nm">${esc(p.name)}</span><span class="k">${plural(p.kills,'kill')}</span><span class="s">${p.score}</span></li>`
 function ev(e){const a=`<b>${esc(e.a)}</b>`,b=`<b>${esc(e.b)}</b>`,m=e.mission?`<small>${esc(e.mission)}</small>`:''
-  const t={start:'Les contrats sont distribués. Méfiance.',join:`${a} rejoint la panique.`,leave:`${a} quitte la partie.`,kill:`${a} a eu ${b} : +${e.points}${m}`,refused:`${a} a crié victoire trop vite face à ${b}.${m}`,busted:`${a} a grillé ${b} : +10${m}`,paranoid:`${a} accuse ${b} à tort.`}[e.kind]
+  const t={start:'Les contrats sont distribués. Méfiance.',join:`${a} rejoint la panique.`,leave:`${a} quitte la partie.`,kill:`${a} a eu ${b} : +${e.points}${m}`,auto:`${a} a eu ${b}, sans réponse : +${e.points}${m}`,refused:`${a} a crié victoire trop vite face à ${b}.${m}`,busted:`${a} a grillé ${b} : +10${m}`,paranoid:`${a} accuse ${b} à tort.`}[e.kind]
   return `<li class="ev"><time>${hm(e.at)}</time><p>${t}</p></li>`}
 function contract(){
   const c=S.contract; if(!c)return '<div style="flex:1;display:grid;place-items:center"><p>Ton contrat arrive…</p></div>'
   const t=P(c.target)
-  if(c.status!=='active')return `<div class="card" style="touch-action:auto"><div class="emo">${esc(t.emoji)}</div><div class="ask">${c.status==='pending'?'Kill annoncé':'Kill contesté'}</div><p style="margin-bottom:26px">${c.status==='pending'?`${esc(t.name)} doit confirmer sur son téléphone.`:'La tablée débat, l\'animateur tranche.'}</p><span class="foot">${c.points} points en jeu</span></div>`
+  if(c.status!=='active')return `<div class="card" style="touch-action:auto"><div class="emo">${esc(t.emoji)}</div><div class="ask">${c.status==='pending'?'Kill annoncé':'Kill contesté'}</div><p style="margin-bottom:26px">${c.status==='pending'?`${esc(t.name)} doit confirmer sur son téléphone.<br>Validé tout seul dans <b data-until="${c.until}">${left(c.until)}</b>`:'La tablée débat, l\'animateur tranche.'}</p><span class="foot">${c.points} points en jeu</span></div>`
   return `<div class="card" id="card" role="button" tabindex="0" aria-label="Contrat secret, maintenir pour lire">
   <div class="hid" style="display:contents"><span class="hid">${CORK}</span><span class="hid ask">Garde le doigt appuyé</span><span class="hid" style="margin-bottom:26px">Et vérifie qui regarde.</span><span class="foot hid">Contrat secret</span></div>
-  <div class="shown"><div class="emo">${esc(t.emoji)}</div><div class="who">${esc(t.name)}</div><div class="what">${esc(c.mission)}</div><span class="foot">${c.points*(rush()?2:1)} points${rush()?' (double)':''}</span></div></div>
+  <div class="shown"><div class="emo">${esc(t.emoji)}</div><div class="who">${esc(t.name)}</div><ul class="opts">${c.options.map(o=>`<li><b>${o.points*(rush()?2:1)}</b><span>${esc(o.text)}</span></li>`).join('')}</ul><span class="foot">${rush()?'Points doublés':'Réussis celle que tu veux'}</span></div></div>
   <div class="acts"><button class="btn" data-a="claim">Mission réussie</button><div class="row"><button class="btn ghost small" data-a="suspect" ${S.me.suspicions?'':'disabled data-off'}>Je me sens visé (${S.me.suspicions})</button><button class="btn ghost small" data-a="swap" ${S.me.jokers?'':'disabled data-off'}>Joker (${S.me.jokers})</button></div></div>`
 }
 function results(){
@@ -2626,7 +2636,7 @@ function draw(){
   const c=S.claims[0]
   const key=c?.id||''
   if(over.dataset.k!==key||!c){over.dataset.k=key
-    over.innerHTML=c?`<div class="full" role="alertdialog" aria-modal="true"><div><h2>Pan !</h2><p style="font-size:22px"><b>${esc(P(c.killer).name)}</b> dit t'avoir eu. Sa mission :</p><div class="what">${esc(c.mission)}</div><button class="btn" data-a="ok" data-v="${c.id}">Oui, bien joué</button><button class="btn ghost" data-a="no" data-v="${c.id}">Non, je conteste</button></div></div>`:''
+    over.innerHTML=c?`<div class="full" role="alertdialog" aria-modal="true"><div><h2>Pan !</h2><p style="font-size:22px"><b>${esc(P(c.killer).name)}</b> dit t'avoir eu. Sa mission :</p><div class="what">${esc(c.mission)}</div><button class="btn" data-a="ok" data-v="${c.id}">Oui, bien joué</button><button class="btn ghost" data-a="no" data-v="${c.id}">Non, je conteste</button><p>Sans réponse, c'est validé dans <b data-until="${c.until}">${left(c.until)}</b></p></div></div>`:''
     if(c)closeSheet()}
 }
 function bindCard(){const k=$('#card');if(!k)return
@@ -2657,8 +2667,9 @@ const A={
   tab(b){tab=b.dataset.v;draw();scrollTo(0,0)},
   invite(){const u=link(S.game.code);u?share(u,'Rejoins la partie de Killer, code '+S.game.code+' :'):toast('Code de la partie : '+S.game.code,5000)},
   start(){const d=nextTime($('#end').value);if(!d)return toast('Choisis une heure de fin.');ask('On y va ?',`${plural(S.players.length,'joueur')}, fin à ${hm(d)}. Les retardataires pourront encore rejoindre.`,'Distribuer les contrats',()=>mine('start',{p_ends_at:d.toISOString()}))},
-  claim(){const c=S.contract;ask('Mission réussie ?',`${esc(P(c.target).name)} va découvrir ta mission et devra confirmer.`,'Oui, je l\'annonce',()=>mine('claim',{},closeSheet))},
-  swap(){ask('Changer de contrat ?',`Nouvelle cible, nouvelle mission. ${S.me.jokers>1?'Il te restera 1 joker.':'C\'est ton dernier joker.'}`,'Utiliser un joker',()=>mine('swap',{},()=>{closeSheet();toast('Nouveau contrat')}))},
+  claim(){const c=S.contract;sheet(`<h2>Laquelle est réussie ?</h2><p>${esc(P(c.target).name)} verra seulement celle-là.</p>${c.options.map(o=>`<button class="did" data-a="did" data-v="${o.id}"><b>${o.points*(rush()?2:1)}</b><span>${esc(o.text)}</span></button>`).join('')}<button class="btn ghost small" data-a="close">Annuler</button>`)},
+  did:b=>mine('claim',{p_mission:+b.dataset.v},closeSheet),
+  swap(){ask('Changer de contrat ?',`Nouvelle cible, trois nouvelles missions. ${S.me.jokers>1?'Il te restera 1 joker.':'C\'est ton dernier joker.'}`,'Utiliser un joker',()=>mine('swap',{},()=>{closeSheet();toast('Nouveau contrat')}))},
   suspect(){sheet(`<h2>Qui te vise ?</h2><p class="soft">Juste : +10 points. Encore ${plural(S.me.suspicions,'essai')}.</p><div class="pick">${S.players.filter(p=>p.id!==S.me.id).map(p=>`<button class="guest" data-a="accuse" data-v="${p.id}"><i>${esc(p.emoji)}</i>${esc(p.name)}</button>`).join('')}</div><button class="link" data-a="close">Annuler</button>`)},
   accuse(b){const p=P(b.dataset.v);ask(`Accuser ${esc(p.name)} ?`,'La réponse s\'affiche dans le journal, devant tout le monde.','J\'accuse',()=>mine('accuse',{p_suspect:p.id},r=>{closeSheet();if(r){confetti();toast('Bien vu ! +10 points',4000)}else toast('Raté, ce n\'est pas ton tueur',4000)}))},
   ok:b=>mine('answer',{p_contract:b.dataset.v,p_ok:true},()=>toast('Tu repars avec un nouveau contrat')),
@@ -2682,6 +2693,7 @@ function leave(){clearTimeout(timer);sess=null;S=null;store.set(null);closeSheet
 /* ── Horloge ── */
 let wasOver=null,wasRush=null
 setInterval(()=>{if(!S?.game.started_at)return
+  document.querySelectorAll('[data-until]').forEach(x=>x.textContent=left(x.dataset.until))
   document.querySelectorAll('[data-cd]').forEach(x=>x.textContent=cd())
   const o=over_(),r=rush()
   if(wasOver===false&&o){tab='contrat';closeSheet();draw();confetti();sync(true)}else if(wasRush===false&&r){draw();toast('Dernière ligne droite : points doublés !',4500);navigator.vibrate?.(300)}
